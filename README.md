@@ -6,7 +6,7 @@ A project by **[TEB Innovations](https://tebinnovations.in)** (`tebinnovations.i
 
 No Wi-Fi needed. No cloud servers. No telemetry. No ads, subscriptions, or watermarks.
 
-**Website:** [agney628-teb.github.io/usb-cam-studio](https://agney628-teb.github.io/usb-cam-studio/)
+**Website:** [usbcam.tebinnovations.in](https://usbcam.tebinnovations.in)
 
 ---
 
