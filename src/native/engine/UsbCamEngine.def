@@ -1,0 +1,15 @@
+LIBRARY UsbCamStudioEngine
+EXPORTS
+    UsbCam_Init
+    UsbCam_Shutdown
+    UsbCam_SetPreviewCallback
+    UsbCam_SetPreviewEnabled
+    UsbCam_SetStateCallback
+    UsbCam_SetHelloCallback
+    UsbCam_SetTelemetryCallback
+    UsbCam_ConnectAndStart
+    UsbCam_Stop
+    UsbCam_SendControl
+    UsbCam_RequestKeyframe
+    UsbCam_SetTransform
+    UsbCam_GetStats

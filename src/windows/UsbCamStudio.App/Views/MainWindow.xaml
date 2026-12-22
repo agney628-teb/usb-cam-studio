@@ -1,0 +1,365 @@
+<Window x:Class="UsbCamStudio.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="USB Cam Studio"
+        Width="1220" Height="780"
+        MinWidth="1000" MinHeight="650"
+        Background="{StaticResource BgPrimary}"
+        WindowStartupLocation="CenterScreen"
+        Closing="OnWindowClosing"
+        StateChanged="OnWindowStateChanged">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ================= TOP HEADER BAR ================= -->
+        <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="16,12" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Brand -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource AccentBrush}" Margin="0,0,12,0">
+                        <TextBlock Text="&#xE722;" FontFamily="Segoe MDL2 Assets" Foreground="White"
+                                   FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="USB Cam Studio" Foreground="{StaticResource TextPrimary}"
+                                   FontSize="16" FontWeight="Bold" />
+                        <TextBlock Text="Offline USB Webcam Engine  •  Streamlabs OBS &amp; OBS Ready"
+                                   Foreground="{StaticResource TextSecondary}" FontSize="11" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Status Pills -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <!-- USB Status -->
+                    <Border Background="#0E141C" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                            CornerRadius="14" Padding="12,5" Margin="4,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="UsbDot" Width="8" Height="8" Fill="#6B7280" Margin="0,0,7,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtUsbStatus" Text="No USB device" Foreground="{StaticResource TextPrimary}"
+                                       FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Phone Name -->
+                    <Border Background="#0E141C" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                            CornerRadius="14" Padding="12,5" Margin="4,0">
+                        <TextBlock x:Name="TxtPhoneName" Text="Waiting for phone" Foreground="{StaticResource TextSecondary}"
+                                   FontSize="12" VerticalAlignment="Center" />
+                    </Border>
+
+                    <!-- Virtual Camera Status -->
+                    <Border Background="#0E141C" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                            CornerRadius="14" Padding="12,5" Margin="4,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="VCamDot" Width="8" Height="8" Fill="#6B7280" Margin="0,0,7,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtVCamStatus" Text="VCam: Checking..." Foreground="{StaticResource TextPrimary}"
+                                       FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Quick Actions -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnRegisterVCam" Style="{StaticResource SecondaryButton}"
+                            Content="Register VCam" Margin="0,0,8,0" Click="OnRegisterVCamClick" />
+                    <Button Style="{StaticResource SecondaryButton}" Content="Hide to Tray"
+                            Click="OnHideToTrayClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= MAIN WORKSPACE ================= -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="360" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT: LARGE LIVE CAMERA PREVIEW -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="0" Margin="0,0,12,0" ClipToBounds="True">
+                <Grid Background="#070A0E">
+                    <Image x:Name="PreviewImage" Stretch="Uniform"
+                           RenderOptions.BitmapScalingMode="Linear"
+                           MouseLeftButtonDown="OnPreviewMouseDown" />
+
+                    <!-- Disconnected / Onboarding Overlay -->
+                    <Border x:Name="EmptyOverlay" Background="#E60B0F14" Padding="28"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            CornerRadius="12" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1"
+                            MaxWidth="520">
+                        <StackPanel>
+                            <Border Width="52" Height="52" CornerRadius="26" Background="#1E2B3E"
+                                    HorizontalAlignment="Center" Margin="0,0,0,14">
+                                <TextBlock Text="&#xE8EA;" FontFamily="Segoe MDL2 Assets" FontSize="22"
+                                           Foreground="{StaticResource AccentBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+
+                            <TextBlock x:Name="TxtOverlayTitle" Text="Connect your Android phone via USB"
+                                       Foreground="{StaticResource TextPrimary}" FontSize="17" FontWeight="Bold"
+                                       HorizontalAlignment="Center" TextAlignment="Center" />
+
+                            <TextBlock x:Name="TxtOverlayBody"
+                                       Text="1. Plug your phone in using a USB data cable.&#x0a;2. Enable Developer Options → USB Debugging on your phone.&#x0a;3. Allow USB debugging when prompted on your screen.&#x0a;4. Open the USB Cam Studio companion app on your phone."
+                                       Foreground="{StaticResource TextSecondary}" FontSize="12.5" LineHeight="20"
+                                       Margin="0,10,0,16" TextAlignment="Left" TextWrapping="Wrap" />
+
+                            <!-- Native UVC hint -->
+                            <Border x:Name="UvcBanner" Visibility="Collapsed" Background="#10291B"
+                                    BorderBrush="#22C55E" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,12">
+                                <TextBlock x:Name="TxtUvcBanner" Foreground="#86EFAC" FontSize="12" TextWrapping="Wrap" />
+                            </Border>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button x:Name="BtnInstallApk" Style="{StaticResource SecondaryButton}"
+                                        Content="Install Android App (APK)" Margin="0,0,8,0"
+                                        Click="OnInstallApkClick" IsEnabled="False" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Refresh USB"
+                                        Click="OnRefreshUsbClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Top-left Live Badge -->
+                    <Border x:Name="LiveBadge" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top"
+                            Margin="14" Background="#CC0B0F14" CornerRadius="6" Padding="10,4"
+                            BorderBrush="{StaticResource ConnectedBrush}" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="7" Height="7" Fill="{StaticResource ConnectedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TxtLiveBadge" Text="LIVE • 1280×720 • 30 FPS"
+                                       Foreground="White" FontSize="11" FontWeight="SemiBold" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Bottom-right Preview Toolbar -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12">
+                        <CheckBox x:Name="ChkPreviewEnabled" IsChecked="True" Margin="0,0,12,0"
+                                  VerticalAlignment="Center" Foreground="#E5E7EB"
+                                  Content="Show Preview" Checked="OnPreviewToggle" Unchecked="OnPreviewToggle" />
+                        <Button Style="{StaticResource SecondaryButton}" Content="Fullscreen"
+                                Padding="10,5" Click="OnFullscreenClick" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- RIGHT: CONTROL & TELEMETRY SIDEBAR -->
+            <Border Grid.Column="1" Style="{StaticResource CardBorder}" Padding="12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Primary Start / Stop Action -->
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="BtnStart" Grid.Column="0" Style="{StaticResource PrimaryButton}"
+                                Content="▶ Start Camera" Click="OnStartClick" />
+                        <Button x:Name="BtnStop" Grid.Column="2" Style="{StaticResource DangerButton}"
+                                Content="■ Stop Camera" Click="OnStopClick" IsEnabled="False" />
+                    </Grid>
+
+                    <!-- Tabbed Controls -->
+                    <TabControl Grid.Row="1">
+                        <!-- TAB 1: STREAM -->
+                        <TabItem Header="Stream">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="2,4,2,0">
+                                    <TextBlock Style="{StaticResource SectionLabel}" Text="RESOLUTION" />
+                                    <ComboBox x:Name="CmbResolution" Margin="0,0,0,12" SelectionChanged="OnStreamSettingChanged" />
+
+                                    <TextBlock Style="{StaticResource SectionLabel}" Text="FRAME RATE" />
+                                    <ComboBox x:Name="CmbFps" Margin="0,0,0,12" SelectionChanged="OnStreamSettingChanged" />
+
+                                    <TextBlock Style="{StaticResource SectionLabel}" Text="PERFORMANCE MODE" />
+                                    <ComboBox x:Name="CmbPerfMode" Margin="0,0,0,4" SelectionChanged="OnStreamSettingChanged" />
+                                    <TextBlock x:Name="TxtPerfDesc" Text="Minimal buffering, latest-frame priority, HW accel"
+                                               Foreground="{StaticResource TextSecondary}" FontSize="11"
+                                               TextWrapping="Wrap" Margin="0,0,0,14" />
+
+                                    <Button x:Name="BtnSwitchCamera" Style="{StaticResource SecondaryButton}"
+                                            Content="⇄ Switch Camera (Rear / Front)"
+                                            Margin="0,0,0,14" Click="OnSwitchCameraClick" />
+
+                                    <Border Background="#0E141C" CornerRadius="8" Padding="10" Margin="0,0,0,8"
+                                            BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                                        <StackPanel>
+                                            <TextBlock Text="Streamlabs OBS / OBS Setup" Foreground="{StaticResource TextPrimary}"
+                                                       FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                            <TextBlock Text="Add Source → Video Capture Device → select 'USB Cam Studio Virtual Camera'. Virtual cam stays active even when minimized or preview is off."
+                                                       Foreground="{StaticResource TextSecondary}" FontSize="11" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Request Keyframe (IDR)"
+                                            Click="OnRequestKeyframeClick" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- TAB 2: CAMERA CONTROLS -->
+                        <TabItem Header="Camera">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="2,4,2,0">
+                                    <CheckBox x:Name="ChkAutofocus" Content="Continuous Autofocus" IsChecked="True"
+                                              Margin="0,0,0,8" Checked="OnCameraControlChanged" Unchecked="OnCameraControlChanged" />
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource SectionLabel}" Text="MANUAL FOCUS" VerticalAlignment="Center" Margin="0" />
+                                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Auto Focus Now"
+                                                Padding="8,3" FontSize="11" Click="OnTriggerAfClick" />
+                                    </Grid>
+                                    <Slider x:Name="SldFocus" Minimum="0" Maximum="1000" Value="500" Margin="0,0,0,10"
+                                            ValueChanged="OnManualFocusChanged" />
+
+                                    <TextBlock Style="{StaticResource SectionLabel}" x:Name="LblExposure" Text="EXPOSURE (0)" />
+                                    <Slider x:Name="SldExposure" Minimum="-6" Maximum="6" Value="0" TickFrequency="1"
+                                            IsSnapToTickEnabled="True" Margin="0,0,0,10" ValueChanged="OnExposureChanged" />
+
+                                    <TextBlock Style="{StaticResource SectionLabel}" Text="WHITE BALANCE" />
+                                    <ComboBox x:Name="CmbWhiteBalance" Margin="0,0,0,10" SelectionChanged="OnWhiteBalanceChanged" />
+
+                                    <TextBlock Style="{StaticResource SectionLabel}" x:Name="LblZoom" Text="ZOOM (1.0×)" />
+                                    <Slider x:Name="SldZoom" Minimum="100" Maximum="400" Value="100" Margin="0,0,0,10"
+                                            ValueChanged="OnZoomChanged" />
+
+                                    <CheckBox x:Name="ChkTorch" Content="Flashlight / Torch" Margin="0,0,0,12"
+                                              Checked="OnTorchChanged" Unchecked="OnTorchChanged" />
+
+                                    <Separator Background="{StaticResource BorderBrushDark}" Margin="0,2,0,10" />
+
+                                    <TextBlock Style="{StaticResource SectionLabel}" x:Name="LblBrightness" Text="BRIGHTNESS (0)" />
+                                    <Slider x:Name="SldBrightness" Minimum="-100" Maximum="100" Value="0" Margin="0,0,0,8"
+                                            ValueChanged="OnTransformChanged" />
+
+                                    <TextBlock Style="{StaticResource SectionLabel}" x:Name="LblContrast" Text="CONTRAST (0)" />
+                                    <Slider x:Name="SldContrast" Minimum="-100" Maximum="100" Value="0" Margin="0,0,0,10"
+                                            ValueChanged="OnTransformChanged" />
+
+                                    <UniformGrid Columns="2" Margin="0,0,0,10">
+                                        <CheckBox x:Name="ChkFlipH" Content="Horizontal Flip" Checked="OnTransformChanged" Unchecked="OnTransformChanged" />
+                                        <CheckBox x:Name="ChkFlipV" Content="Vertical Flip" Checked="OnTransformChanged" Unchecked="OnTransformChanged" />
+                                    </UniformGrid>
+
+                                    <TextBlock Style="{StaticResource SectionLabel}" Text="ROTATION" />
+                                    <ComboBox x:Name="CmbRotation" Margin="0,0,0,10" SelectionChanged="OnTransformChanged" />
+
+                                    <UniformGrid Columns="2">
+                                        <Button Style="{StaticResource SecondaryButton}" Content="Landscape (0°)" Margin="0,0,4,0" Click="OnLandscapeClick" />
+                                        <Button Style="{StaticResource SecondaryButton}" Content="Portrait (90°)" Margin="4,0,0,0" Click="OnPortraitClick" />
+                                    </UniformGrid>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- TAB 3: PERFORMANCE MONITOR -->
+                        <TabItem Header="Monitor">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="2,4,2,0">
+                                    <UniformGrid Columns="2" Margin="0,0,0,8">
+                                        <Border Background="#0E141C" CornerRadius="8" Padding="10" Margin="0,0,4,8" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                                            <StackPanel>
+                                                <TextBlock Text="FPS" Foreground="{StaticResource TextSecondary}" FontSize="10" FontWeight="SemiBold" />
+                                                <TextBlock x:Name="TxtStatFps" Text="—" Foreground="{StaticResource TextPrimary}" FontSize="20" FontWeight="Bold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="#0E141C" CornerRadius="8" Padding="10" Margin="4,0,0,8" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                                            <StackPanel>
+                                                <TextBlock Text="LATENCY (EST.)" Foreground="{StaticResource TextSecondary}" FontSize="10" FontWeight="SemiBold" />
+                                                <TextBlock x:Name="TxtStatLatency" Text="—" Foreground="{StaticResource ConnectedBrush}" FontSize="20" FontWeight="Bold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="#0E141C" CornerRadius="8" Padding="10" Margin="0,0,4,8" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                                            <StackPanel>
+                                                <TextBlock Text="VIDEO BITRATE" Foreground="{StaticResource TextSecondary}" FontSize="10" FontWeight="SemiBold" />
+                                                <TextBlock x:Name="TxtStatBitrate" Text="—" Foreground="{StaticResource TextPrimary}" FontSize="17" FontWeight="Bold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="#0E141C" CornerRadius="8" Padding="10" Margin="4,0,0,8" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                                            <StackPanel>
+                                                <TextBlock Text="DROPPED" Foreground="{StaticResource TextSecondary}" FontSize="10" FontWeight="SemiBold" />
+                                                <TextBlock x:Name="TxtStatDropped" Text="0" Foreground="{StaticResource TextPrimary}" FontSize="17" FontWeight="Bold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="#0E141C" CornerRadius="8" Padding="10" Margin="0,0,4,8" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                                            <StackPanel>
+                                                <TextBlock Text="CPU USAGE" Foreground="{StaticResource TextSecondary}" FontSize="10" FontWeight="SemiBold" />
+                                                <TextBlock x:Name="TxtStatCpu" Text="0.0%" Foreground="{StaticResource TextPrimary}" FontSize="17" FontWeight="Bold" />
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Background="#0E141C" CornerRadius="8" Padding="10" Margin="4,0,0,8" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                                            <StackPanel>
+                                                <TextBlock Text="RAM USAGE" Foreground="{StaticResource TextSecondary}" FontSize="10" FontWeight="SemiBold" />
+                                                <TextBlock x:Name="TxtStatRam" Text="0 MB" Foreground="{StaticResource TextPrimary}" FontSize="17" FontWeight="Bold" />
+                                            </StackPanel>
+                                        </Border>
+                                    </UniformGrid>
+
+                                    <Border Background="#0E141C" CornerRadius="8" Padding="11" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                                        <StackPanel>
+                                            <TextBlock x:Name="TxtStatHw" Text="Decoder: Idle" Foreground="{StaticResource TextPrimary}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,4" />
+                                            <TextBlock x:Name="TxtStatUsb" Text="USB Link: Disconnected" Foreground="{StaticResource TextSecondary}" FontSize="11.5" Margin="0,0,0,4" />
+                                            <TextBlock x:Name="TxtStatPhone" Text="Phone: —" Foreground="{StaticResource TextSecondary}" FontSize="11.5" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="All metrics are measured live (PING/PONG clock sync for latency, real decode counters, real process CPU/RAM)."
+                                               Foreground="{StaticResource TextSecondary}" FontSize="10.5" TextWrapping="Wrap" Margin="2,8,2,0" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- TAB 4: SETTINGS -->
+                        <TabItem Header="Settings">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="2,4,2,0">
+                                    <CheckBox x:Name="ChkAutoConnect" Content="Auto-connect when phone plugs in" Margin="0,0,0,10" Checked="OnPrefChanged" Unchecked="OnPrefChanged" />
+                                    <CheckBox x:Name="ChkMinToTray" Content="Minimize to system tray" Margin="0,0,0,10" Checked="OnPrefChanged" Unchecked="OnPrefChanged" />
+                                    <CheckBox x:Name="ChkAutoFallback" Content="Auto resolution fallback on frame drops" Margin="0,0,0,14" Checked="OnPrefChanged" Unchecked="OnPrefChanged" />
+
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Open Logs Folder" Margin="0,0,0,8" Click="OnOpenLogsClick" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Connection Troubleshooting" Margin="0,0,0,8" Click="OnTroubleshootClick" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Reset All Settings" Margin="0,0,0,12" Click="OnResetSettingsClick" />
+
+                                    <Border Background="#0E141C" CornerRadius="8" Padding="10" BorderBrush="{StaticResource BorderBrushDark}" BorderThickness="1">
+                                        <TextBlock Text="Privacy Guarantee:&#x0a;• 100% offline USB operation&#x0a;• Zero cloud servers or telemetry&#x0a;• Zero ads, subscriptions, or watermarks"
+                                                   Foreground="{StaticResource TextSecondary}" FontSize="11" LineHeight="18" />
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ================= BOTTOM STATUS BAR ================= -->
+        <Border Grid.Row="2" Margin="0,10,0,0" Padding="4,2">
+            <Grid>
+                <TextBlock x:Name="TxtFooterStatus" Text="Ready — 100% offline USB engine"
+                           Foreground="{StaticResource TextSecondary}" FontSize="11.5" />
+                <TextBlock Text="USB Cam Studio v1.0.0  •  x64" HorizontalAlignment="Right"
+                           Foreground="#6B7280" FontSize="11" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

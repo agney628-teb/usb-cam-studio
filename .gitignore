@@ -1,0 +1,32 @@
+# Build outputs & packaged binaries (distributed via GitHub Releases)
+/build/
+/dist/
+**/bin/
+**/obj/
+**/out/
+
+# Android / Gradle local files
+src/android/.gradle/
+src/android/build/
+src/android/app/build/
+src/android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.cache
+*.VC.db
+
+# Logs & temp
+*.log
+*.tmp
+Thumbs.db
+Desktop.ini
+.DS_Store

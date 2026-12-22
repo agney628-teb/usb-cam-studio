@@ -1,0 +1,17 @@
+<Window x:Class="UsbCamStudio.Views.FullscreenPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="USB Cam Studio — Fullscreen Preview"
+        Background="#0B0F14"
+        WindowStyle="None"
+        WindowState="Maximized"
+        KeyDown="OnKeyDown">
+    <Grid>
+        <Image x:Name="PreviewImage" Stretch="Uniform" RenderOptions.BitmapScalingMode="Linear" />
+        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="18"
+                Background="#B0151B23" CornerRadius="8" Padding="12,6">
+            <TextBlock Text="Press ESC or double-click to exit fullscreen"
+                       Foreground="#E5E7EB" FontSize="12" />
+        </Border>
+    </Grid>
+</Window>
