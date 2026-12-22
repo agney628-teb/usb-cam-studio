@@ -14,74 +14,87 @@
     }
   };
 
-  const fmtMB = (bytes) => `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 1 : 2)} MB`;
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // Navbar scrolled state
-  const navbar = document.getElementById('navbar');
-  const onScrollNav = () => navbar?.classList.toggle('scrolled', window.scrollY > 24);
-  onScrollNav();
-
-  // GPU-accelerated scroll parallax
-  const parallaxEls = Array.from(document.querySelectorAll('[data-parallax]'));
-  let ticking = false;
-  const applyParallax = () => {
-    const y = window.scrollY;
-    for (const el of parallaxEls) {
-      const speed = parseFloat(el.getAttribute('data-parallax') || '0');
-      el.style.transform = `translate3d(0, ${(y * speed).toFixed(1)}px, 0)`;
-    }
-    onScrollNav();
-    ticking = false;
+  const BRAND_GUIDES = {
+    samsung: [
+      'Open <strong>Settings &rarr; About phone &rarr; Software information</strong>.',
+      'Tap <strong>Build number</strong> 7 times until Developer mode turns on.',
+      'Go back to <strong>Settings &rarr; Developer options</strong> and turn on <strong>USB debugging</strong>.'
+    ],
+    xiaomi: [
+      'Open <strong>Settings &rarr; About phone</strong> and tap <strong>MIUI / HyperOS version</strong> 7 times.',
+      'Go to <strong>Settings &rarr; Additional settings &rarr; Developer options</strong>.',
+      'Turn on <strong>USB debugging</strong> (and <strong>Install via USB</strong> if installing the APK from Windows).'
+    ],
+    oneplus: [
+      'Open <strong>Settings &rarr; About device &rarr; Version</strong>.',
+      'Tap <strong>Build number</strong> 7 times to enable Developer mode.',
+      'Go to <strong>Settings &rarr; System / Additional settings &rarr; Developer options</strong> and enable <strong>USB debugging</strong>.'
+    ],
+    other: [
+      'Open <strong>Settings &rarr; About phone</strong> and tap <strong>Build number</strong> 7 times.',
+      'Open <strong>System &rarr; Developer options</strong>.',
+      'Turn on <strong>USB debugging</strong>, then plug in your USB cable.'
+    ]
   };
-  if (!reduceMotion && parallaxEls.length) {
-    window.addEventListener('scroll', () => {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(applyParallax);
+
+  const fmtMB = (bytes) => `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 1 : 2)} MB`;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Header border on scroll + restrained GPU parallax
+  const header = document.getElementById('header');
+  const parallaxEls = Array.from(document.querySelectorAll('[data-parallax]'));
+  let queued = false;
+
+  const updateScroll = () => {
+    const y = window.scrollY;
+    header?.classList.toggle('scrolled', y > 16);
+    if (!reduced) {
+      for (const el of parallaxEls) {
+        const factor = parseFloat(el.getAttribute('data-parallax') || '0');
+        const shift = (y * factor).toFixed(1);
+        if (el.classList.contains('ambient-wash')) {
+          el.style.transform = `translate3d(-50%, ${shift}px, 0)`;
+        } else {
+          el.style.transform = `translate3d(0, ${shift}px, 0)`;
+        }
       }
-    }, { passive: true });
-  } else {
-    window.addEventListener('scroll', onScrollNav, { passive: true });
-  }
+    }
+    queued = false;
+  };
 
-  // 3D mouse-tilt on hero Studio mockup
-  const tiltCard = document.getElementById('tiltCard');
-  if (tiltCard && !reduceMotion && window.matchMedia('(pointer: fine)').matches) {
-    const visual = tiltCard.closest('.hero-visual');
-    visual?.addEventListener('mousemove', (e) => {
-      const r = visual.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width - 0.5;
-      const py = (e.clientY - r.top) / r.height - 0.5;
-      tiltCard.style.transform = `rotateY(${(px * 10).toFixed(2)}deg) rotateX(${(-py * 8).toFixed(2)}deg)`;
-    });
-    visual?.addEventListener('mouseleave', () => {
-      tiltCard.style.transform = 'rotateY(0deg) rotateX(0deg)';
-    });
-  }
+  window.addEventListener('scroll', () => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(updateScroll);
+    }
+  }, { passive: true });
+  updateScroll();
 
-  // Cursor spotlight on glass feature cards
-  document.querySelectorAll('.spotlight').forEach((card) => {
-    card.addEventListener('mousemove', (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      card.style.setProperty('--my', `${e.clientY - r.top}px`);
-    });
-  });
-
-  // Scroll-reveal + benchmark bar animations
-  const revealObserver = new IntersectionObserver((entries) => {
+  // Gentle scroll reveal
+  const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      entry.target.classList.add('visible');
-      entry.target.querySelectorAll('.bar-fill[data-width]').forEach((bar) => {
-        bar.style.width = bar.getAttribute('data-width');
-      });
-      revealObserver.unobserve(entry.target);
+      entry.target.classList.add('in');
+      io.unobserve(entry.target);
     }
-  }, { threshold: 0.14 });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 
-  document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
+  // Android brand setup tabs
+  const panel = document.getElementById('brandPanel');
+  const tabs = document.querySelectorAll('.brand-tabs .tab');
+  tabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-brand');
+      const steps = BRAND_GUIDES[key];
+      if (!steps || !panel) return;
+      tabs.forEach((t) => {
+        t.classList.toggle('active', t === btn);
+        t.setAttribute('aria-selected', t === btn ? 'true' : 'false');
+      });
+      panel.innerHTML = `<ol class="mini-steps">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>`;
+    });
+  });
 
   // Copy SHA-256 checksum
   const copyBtn = document.getElementById('copySha');
@@ -89,30 +102,33 @@
     const sha = copyBtn.getAttribute('data-sha') || '';
     try {
       await navigator.clipboard.writeText(sha);
-      const orig = copyBtn.textContent;
-      copyBtn.textContent = 'Copied!';
-      setTimeout(() => { copyBtn.textContent = orig; }, 1600);
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => { copyBtn.textContent = 'Copy hash'; }, 1600);
     } catch {
       copyBtn.textContent = 'Copy failed';
     }
   });
 
-  // Live GitHub Releases API hydration (always falls back cleanly to verified v1.0.0 URLs)
-  const applyRelease = (tag, winAsset, apkAsset) => {
+  // Hydrate latest release directly from GitHub Releases (falls back to verified v1.0.0)
+  const applyRelease = (tag, win, apk) => {
     const relTag = document.getElementById('relTag');
+    const heroVer = document.getElementById('heroVersion');
     if (relTag) relTag.textContent = tag;
+    if (heroVer) heroVer.textContent = tag;
 
-    if (winAsset) {
-      document.querySelectorAll('[data-dl="windows"]').forEach((a) => (a.href = winAsset.url));
-      document.querySelectorAll('[data-meta="windows"]').forEach((m) => (m.textContent = fmtMB(winAsset.size)));
-      const wf = document.getElementById('winFile');
-      if (wf) wf.textContent = winAsset.name;
+    if (win) {
+      document.querySelectorAll('[data-dl="windows"]').forEach((a) => (a.href = win.url));
+      document.querySelectorAll('[data-meta="windows"]').forEach((m) => (m.textContent = fmtMB(win.size)));
+      const wn = document.getElementById('winName');
+      const si = document.getElementById('stepInstaller');
+      if (wn) wn.textContent = win.name;
+      if (si) si.textContent = win.name;
     }
-    if (apkAsset) {
-      document.querySelectorAll('[data-dl="apk"]').forEach((a) => (a.href = apkAsset.url));
-      document.querySelectorAll('[data-meta="apk"]').forEach((m) => (m.textContent = fmtMB(apkAsset.size)));
-      const af = document.getElementById('apkFile');
-      if (af) af.textContent = apkAsset.name;
+    if (apk) {
+      document.querySelectorAll('[data-dl="apk"]').forEach((a) => (a.href = apk.url));
+      document.querySelectorAll('[data-meta="apk"]').forEach((m) => (m.textContent = fmtMB(apk.size)));
+      const an = document.getElementById('apkName');
+      if (an) an.textContent = apk.name;
     }
   };
 
@@ -130,7 +146,5 @@
         apk ? { name: apk.name, url: apk.browser_download_url, size: apk.size } : FALLBACK.apk
       );
     })
-    .catch(() => {
-      applyRelease(FALLBACK.tag, FALLBACK.windows, FALLBACK.apk);
-    });
+    .catch(() => applyRelease(FALLBACK.tag, FALLBACK.windows, FALLBACK.apk));
 })();
